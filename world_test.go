@@ -210,6 +210,44 @@ func TestSightAndPaths(t *testing.T) {
 	}
 }
 
+func TestUnreachableHeroGetsNoMana(t *testing.T) {
+	// The hero amid a pool, where monsters never go: the orc hunts it but can't get there, so it's no
+	// threat and brings no mana back.
+	w := NewWorld([]string{
+		"#########",
+		"#.......#",
+		"#.~~~~~.#",
+		"#.~~@~~.#",
+		"#.~~~~~.#",
+		"#o......#",
+		"#########",
+	})
+	orc := w.Monsters[0]
+	orc.Sleep = 0
+	w.Mana, w.MaxMana = 0, 10
+	spotted := 0
+	for range 100 {
+		w.Step(0, 0)
+		if orc.Spotted {
+			spotted++
+		}
+	}
+	if !orc.hunting || spotted > 1 || w.Mana != 0 {
+		t.Fatalf("an orc that can't reach the hero should hunt on without bringing mana, got hunting %v, spotted %d times, mana %d",
+			orc.hunting, spotted, w.Mana)
+	}
+	w.Player.HP, w.Player.MaxHP = 1000, 1000
+	w.Step(0, -1) // out of the pool, where the orc can come
+	w.Step(0, -1)
+	orc.MaxHP, orc.HP = 1000, 1000
+	for range manaEvery {
+		w.Step(0, 0)
+	}
+	if w.Mana == 0 {
+		t.Fatal("mana should come back once the orc can reach the hero")
+	}
+}
+
 func TestFOV(t *testing.T) {
 	w := NewWorld([]string{
 		"#########",

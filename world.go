@@ -126,6 +126,7 @@ type Entity struct {
 	Anim string // what it did this step: idle, walk, atk
 
 	Spotted bool // a monster that noticed the player this step, for the alert icon
+	stuck   bool // a hunter with no way to where it last saw the player
 
 	// For animating the turn: where it stood when the turn began, and the way it struck in melee.
 	FromX, FromY int
@@ -568,8 +569,9 @@ func (w *World) turn(act func()) {
 		w.wander()
 	}
 	// Mana comes back only while a monster hunts the hero: resting in peace would turn time into Heal
-	// after Heal, with no limit on HP between fights.
-	if w.Mana < w.MaxMana && slices.ContainsFunc(w.Monsters, func(m *Entity) bool { return m.hunting }) {
+	// after Heal, with no limit on HP between fights. One with no way to the hero, as amid a pool, is no
+	// threat, so it doesn't count.
+	if w.Mana < w.MaxMana && slices.ContainsFunc(w.Monsters, func(m *Entity) bool { return m.hunting && !m.stuck }) {
 		if w.manaIn++; w.manaIn >= manaEvery {
 			w.manaIn = 0
 			w.Mana++
@@ -781,7 +783,7 @@ func (w *World) act(m *Entity) {
 		}
 	}
 	if (dx == 0 || dy == 0) && w.firstInLine(m, sign(dx), sign(dy), m.Range) == p {
-		m.Dir = dirName(dx, dy)
+		m.Dir, m.stuck = dirName(dx, dy), false // it needs no path to strike, so it is a danger
 		w.attack(m, p)
 		return
 	}
@@ -796,10 +798,9 @@ func (w *World) act(m *Entity) {
 		m.hunting = false // reached the last sighting and the player is gone
 		return
 	}
-	if held {
-		return
-	}
-	if sx, sy, ok := w.stepToward(m.X, m.Y, m.goalX, m.goalY); ok {
+	sx, sy, reachable, ok := w.route(m.X, m.Y, m.goalX, m.goalY)
+	m.stuck = !reachable
+	if ok && !held {
 		if w.Level[m.Y+sy][m.X+sx] == '+' {
 			w.setTile(m.X+sx, m.Y+sy, '/')
 			return
@@ -834,6 +835,13 @@ func (w *World) canSee(x0, y0, x1, y1 int) bool {
 // creatures, so a monster stuck behind another one waits its turn rather than detouring. The start may
 // itself be a hazard, after a stumble while confused; otherwise nothing could path out of it.
 func (w *World) stepToward(x, y, gx, gy int) (dx, dy int, ok bool) {
+	dx, dy, _, ok = w.route(x, y, gx, gy)
+	return dx, dy, ok
+}
+
+// route is stepToward, also telling whether any path leads there: with one, a step can still be
+// blocked by a creature in the way.
+func (w *World) route(x, y, gx, gy int) (dx, dy int, reachable, ok bool) {
 	// Breadth-first search outward from the goal until it reaches the start.
 	dist := map[[2]int]int{{gx, gy}: 0}
 	for queue := [][2]int{{gx, gy}}; len(queue) > 0 && queue[0] != [2]int{x, y}; queue = queue[1:] {
@@ -848,15 +856,15 @@ func (w *World) stepToward(x, y, gx, gy int) (dx, dy int, ok bool) {
 	}
 	here, reachable := dist[[2]int{x, y}]
 	if !reachable {
-		return 0, 0, false
+		return 0, 0, false, false
 	}
 	for _, d := range dirs {
 		nx, ny := x+d[0], y+d[1]
 		if n, ok := dist[[2]int{nx, ny}]; ok && n == here-1 && (w.free(nx, ny) || w.Level[ny][nx] == '+' && w.monsterAt(nx, ny) == nil) {
-			return d[0], d[1], true
+			return d[0], d[1], true, true
 		}
 	}
-	return 0, 0, false
+	return 0, 0, true, false
 }
 
 // firstInLine returns the first creature within n tiles of from in direction dx, dy, stopping at walls,

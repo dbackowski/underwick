@@ -89,8 +89,8 @@ Kills give experience. Going from level l to the next takes 5 x l x l, and each 
 1 accuracy, plus 1 damage every 2nd level and 1 armour every 3rd.
 
 With a bow in hand, moving toward a monster in a straight line within 5 tiles shoots it. Spells cost mana,
-which comes back 1 every 5 turns while a monster hunts you, and in full on each new floor, and grows with
-levels: Fire Bolt hits the first monster in a line, Heal restores HP and cures poison, for all your mana,
+which comes back 1 every 5 turns while a monster that can get at you hunts you, and in full on each new floor,
+and grows with levels: Fire Bolt hits the first monster in a line, Heal restores HP and cures poison, for all your mana,
 which must be full, and Sleep puts the
 monsters you can see to sleep. Lightning hits every monster in a line, Blink jumps you up to 4 tiles,
 over monsters but not walls, and Net holds a monster in place for 8 of its moves, though it can still
