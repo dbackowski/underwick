@@ -32,7 +32,12 @@ func writeData(name string, data []byte) error {
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dataDir, name), data, 0o644)
+	// Written aside and moved into place, so a crash halfway leaves the old file whole.
+	path := filepath.Join(dataDir, name)
+	if err := os.WriteFile(path+".tmp", data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(path+".tmp", path)
 }
 
 func removeData(name string) { os.Remove(filepath.Join(dataDir, name)) }

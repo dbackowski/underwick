@@ -4,6 +4,8 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -61,6 +63,59 @@ func TestSaveAndContinue(t *testing.T) {
 	writeData(saveFile, []byte(`{"Version": 0, "Seed": 1, "Class": "warrior"}`))
 	if _, err := Continue(); err == nil || HasSave() {
 		t.Fatal("a save from an older version should be refused and thrown away")
+	}
+}
+
+func TestSavedEveryTurn(t *testing.T) {
+	dataDir = t.TempDir()
+	w := NewGame(42, classes[0])
+	g := &Game{world: w}
+	for range 3 {
+		w.Step(0, 0)
+		g.afterAction()
+		if !HasSave() {
+			t.Fatalf("turn %d should be saved", w.Turn)
+		}
+	}
+	files, err := os.ReadDir(dataDir)
+	if err != nil || len(files) != 1 {
+		t.Fatalf("a save should leave one file behind, got %v, %v", files, err)
+	}
+	got, err := Continue()
+	if err != nil || fingerprint(got) != fingerprint(w) {
+		t.Fatalf("the save should hold the last turn, got error %v", err)
+	}
+
+	g.saveRun()
+	w.Player.HP, w.Player.Poison = 1, 1
+	w.Step(0, 0)
+	g.afterAction()
+	if !w.Over || HasSave() {
+		t.Fatalf("dying should delete the save at once, over %v", w.Over)
+	}
+
+	// Another window's run is not the dead hero's to delete.
+	g.recorded = true
+	if err := NewGame(43, classes[0]).Save(); err != nil {
+		t.Fatal(err)
+	}
+	g.saveRun()
+	if !HasSave() {
+		t.Fatal("a recorded death should leave other saves alone")
+	}
+}
+
+func TestFailedWriteKeepsTheOldFile(t *testing.T) {
+	dataDir = t.TempDir()
+	if err := writeData("x", []byte("old")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dataDir, "x.tmp"), 0o755); err != nil { // in the way of the new one
+		t.Fatal(err)
+	}
+	err := writeData("x", []byte("new"))
+	if data, _ := readData("x"); err == nil || string(data) != "old" {
+		t.Fatalf("a failed write should say so and keep the old file, got %q, error %v", data, err)
 	}
 }
 

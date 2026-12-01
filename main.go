@@ -255,9 +255,10 @@ func letter(n int) (int, bool) {
 	return 0, false
 }
 
-// saveRun saves the run in progress, if there is one.
+// saveRun saves the run in progress, if there is one. A dead hero's, once recorded, is left alone: any save
+// by then belongs to another window of the game.
 func (g *Game) saveRun() {
-	if g.world != nil {
+	if g.world != nil && !g.recorded {
 		if err := g.world.Save(); err != nil {
 			log.Println("saving:", err)
 		}
@@ -303,9 +304,7 @@ func (g *Game) Update() error {
 				return nil
 			}
 			g.world, g.mode, g.recorded, g.lastTurn = w, "", false, w.Turn
-			if inBrowser { // continuing deleted the save, and a closed tab gives no warning
-				g.saveRun()
-			}
+			g.saveRun() // continuing deleted the save, and a crash or a closed tab gives no warning
 		case justPressed(ebiten.KeyH):
 			g.back, g.mode = "title", "scores"
 		case justPressed(ebiten.KeyK):
@@ -349,7 +348,6 @@ func (g *Game) Update() error {
 	if w.Over {
 		if !g.recorded {
 			g.place, g.recorded = w.RecordScore(), true
-			DeleteSave()
 		}
 		switch {
 		case justPressed(ebiten.KeyR):
@@ -401,6 +399,7 @@ func (g *Game) Update() error {
 				i = buyIdentify
 			}
 			w.Buy(i)
+			g.saveRun() // shopping takes no turn, but a crash mustn't give the gold back
 		}
 		return nil
 	case "look":
@@ -464,9 +463,7 @@ func (g *Game) afterAction() {
 	hs := w.TakeHits()
 	if w.Turn != g.lastTurn {
 		g.lastTurn, g.turnTick = w.Turn, g.tick
-		if inBrowser { // a closed tab gives no warning, so the run is kept every turn
-			g.saveRun()
-		}
+		g.saveRun()           // every turn, since a crash or a closed tab gives no warning
 		if len(g.drawn) > 0 { // with no frame drawn since the last turn, the creatures are still where it began
 			g.from = g.drawn
 		}

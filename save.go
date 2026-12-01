@@ -27,9 +27,11 @@ type saved struct {
 
 const saveFile = "save.json"
 
-// Save writes the run so it can be continued. A dead hero's run is not saved.
+// Save writes the run so it can be continued. A dead hero's run is not saved, and loses the save it had, so
+// that the turn it died on can't be played again.
 func (w *World) Save() error {
 	if w.Over {
+		DeleteSave()
 		return nil
 	}
 	data, err := json.Marshal(saved{saveVersion, w.seed, w.Class.Name, w.Actions})
@@ -44,8 +46,9 @@ func HasSave() bool {
 	return hasData(saveFile)
 }
 
-// Continue loads the saved run by replaying it, and deletes the save: a run can't be loaded twice, so
-// death stays final. A save from an older version of the rules is thrown away.
+// Continue loads the saved run by replaying it, and deletes the save, so one that can't be replayed is thrown
+// away, as is one from an older version of the rules. The game saves the run again at once, and a second
+// window could load that: only dying deletes it for good.
 func Continue() (*World, error) {
 	data, err := readData(saveFile)
 	if err != nil {

@@ -65,11 +65,10 @@ picks a new hero and Escape goes back to the title screen.
 
 ## Playing
 
-Quitting, or closing the window, saves the run; continuing it deletes the save, and dying ends it for good.
-The top 10 runs are kept with their class, depth and cause of death. Both live in your user config folder
-(`~/Library/Application Support/underwick` on macOS); in the browser, in its local storage, with the run saved
-after every turn. A save is replayed from your moves, so one made before an update that changes the rules is
-refused.
+The run is saved after every turn, so quitting, closing the window or a crash loses a turn at most; dying deletes
+the save and ends the run for good. The top 10 runs are kept with their class, depth and cause of death. Both live
+in your user config folder (`~/Library/Application Support/underwick` on macOS); in the browser, in its local
+storage. A save is replayed from your moves, so one made before an update that changes the rules is refused.
 
 Walk into a monster to attack it. A hit lands 70% of the time, plus 5% for each point of your accuracy over
 its armour (never under 20% or over 95%, for you or for a monster), and deals 1 up to your weapon's damage. HP never comes back on its own: only

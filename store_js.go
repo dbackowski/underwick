@@ -8,8 +8,8 @@ import (
 	"syscall/js"
 )
 
-// inBrowser is whether this is the browser build, which has no files and no window to close: the run is
-// saved every turn instead, and there is nothing to quit to.
+// inBrowser is whether this is the browser build, which has no files and no window to close, so there is
+// nothing to quit to.
 const inBrowser = true
 
 // hasData, readData, writeData and removeData keep the save and the high scores, by name, in the browser's
