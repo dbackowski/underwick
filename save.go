@@ -60,8 +60,15 @@ func Continue() (*World, error) {
 	if s.Version != saveVersion || i < 0 {
 		return nil, errors.New("the save is from an older version of the game")
 	}
-	w := NewGame(s.Seed, classes[i])
-	for _, a := range s.Actions {
+	w := replay(s.Seed, classes[i], s.Actions)
+	w.Log = []string{"Welcome back."}
+	return w, nil
+}
+
+// replay plays a run again from its seed, class and actions.
+func replay(seed uint64, c *Class, actions []Action) *World {
+	w := NewGame(seed, c)
+	for _, a := range actions {
 		switch a.Do {
 		case 'm':
 			w.Step(a.X, a.Y)
@@ -77,8 +84,7 @@ func Continue() (*World, error) {
 			w.Buy(a.I)
 		}
 	}
-	w.Log = []string{"Welcome back."}
-	return w, nil
+	return w
 }
 
 func DeleteSave() { removeData(saveFile) }

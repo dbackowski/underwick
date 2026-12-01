@@ -24,7 +24,9 @@ A turn-based roguelike in Go with Ebitengine, all in package `main`. `README.md`
 
 - A save is the seed plus the hero's actions, replayed on load. Any change to the rules or to floor generation
   must bump `saveVersion` in `save.go`. Any new kind of player action must be recorded (`w.record`) and replayed
-  in `Continue`.
+  in `replay`. `TestGolden` replays recorded runs to catch a forgotten bump, but only sees the rules those runs
+  met, so a pass doesn't prove none is needed. After a bump, record them anew:
+  `UNDERWICK_GOLDEN=1 go test -run Golden`, and commit `testdata/golden.json` with the change.
 - All randomness comes from the run's seed through `w.rng`. Never let map iteration order affect the game.
 
 ## Checking changes
